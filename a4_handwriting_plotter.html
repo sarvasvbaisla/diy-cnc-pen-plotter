@@ -1,0 +1,1975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>A4 Handwriting Plotter Studio</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #171a23;
+    --panel2: #1f2431;
+    --border: #2b3142;
+    --text: #e8ecf5;
+    --muted: #939db5;
+    --accent: #4f8cff;
+    --accent-hover: #3b78eb;
+    --danger: #e5484d;
+    --danger-hover: #c9373c;
+    --success: #30a46c;
+    --warn: #f5a623;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    height: 54px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.2px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #252b3b;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .badge.connected {
+    background: rgba(48, 164, 108, 0.16);
+    color: #5cd69a;
+    border-color: rgba(48, 164, 108, 0.4);
+  }
+  .badge.plotting {
+    background: rgba(79, 140, 255, 0.18);
+    color: #82b1ff;
+    border-color: rgba(79, 140, 255, 0.45);
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  button {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, transform 0.05s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  button:hover:not(:disabled) { background: #293042; border-color: #3d465e; }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  button.success { background: var(--success); border-color: var(--success); color: #fff; }
+  button.success:hover:not(:disabled) { background: #268e5b; }
+  button.danger { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 700; }
+  button.danger:hover:not(:disabled) { background: var(--danger-hover); }
+  button.sm { padding: 5px 9px; font-size: 12px; }
+
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 330px 1fr 310px;
+    min-height: 0;
+  }
+  aside {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  aside.right {
+    border-right: none;
+    border-left: 1px solid var(--border);
+  }
+  .card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  textarea {
+    width: 100%;
+    min-height: 150px;
+    resize: vertical;
+    background: #12151e;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  textarea:focus, input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  label.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .row > * { flex: 1; }
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .grid3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+  input[type="number"], select {
+    width: 100%;
+    background: #12151e;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 12.5px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    margin: 2px 0;
+  }
+  .slider-hdr {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .slider-hdr span:last-child { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  label.check {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+  }
+  label.check input { accent-color: var(--accent); width: 14px; height: 14px; }
+
+  /* Center A4 Preview */
+  main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: #0b0d12;
+  }
+  .preview-toolbar {
+    padding: 8px 14px;
+    background: #131620;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .stats {
+    display: flex;
+    gap: 14px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .stats b { color: var(--text); }
+  .canvas-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    overflow: auto;
+    position: relative;
+  }
+  #a4Canvas {
+    background: #fbfaf5;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.65);
+    border-radius: 3px;
+    max-width: 100%;
+    max-height: 100%;
+    display: block;
+  }
+  .progress-wrap {
+    padding: 8px 14px;
+    background: #131620;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+  }
+  .progress-bar {
+    flex: 1;
+    height: 8px;
+    background: #232838;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), #5cd69a);
+    transition: width 0.1s linear;
+  }
+
+  /* Jog pad */
+  .jog-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .jog-pad button { padding: 8px 4px; font-size: 13px; }
+
+  /* Serial log */
+  .serial-log {
+    background: #0d1017;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px;
+    height: 105px;
+    overflow-y: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: #9bb0d3;
+    line-height: 1.4;
+    white-space: pre-wrap;
+  }
+  .notice {
+    background: rgba(245, 166, 35, 0.12);
+    border: 1px solid rgba(245, 166, 35, 0.35);
+    color: #ffd180;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+
+  /* Custom Font Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: min(760px, 100%);
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-hdr {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+  }
+  .modal-body {
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 16px;
+    overflow-y: auto;
+  }
+  .glyph-picker {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    max-height: 310px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .glyph-btn {
+    padding: 6px 0;
+    font-size: 13px;
+    font-family: ui-monospace, monospace;
+    border-radius: 5px;
+  }
+  .glyph-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .glyph-btn.custom {
+    border-color: #30a46c;
+    box-shadow: inset 0 -2px 0 #30a46c;
+  }
+  #drawPad {
+    background: #fbfaf5;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    touch-action: none;
+    cursor: crosshair;
+    display: block;
+    width: 100%;
+    height: 300px;
+  }
+
+  @media (max-width: 1080px) {
+    .workspace { grid-template-columns: 280px 1fr 270px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>A4 Handwriting Plotter Studio</span>
+    <span id="connBadge" class="badge">Disconnected</span>
+  </div>
+  <div class="top-actions">
+    <button id="btnConnect" class="primary">Connect Plotter</button>
+    <button id="btnCustomFont">Draw My Handwriting</button>
+    <button id="btnPlot" class="success" disabled>Plot Page</button>
+    <button id="btnPause" disabled>Pause</button>
+    <button id="btnStop" class="danger" title="Hotkey: Esc">STOP ( ! )</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <!-- LEFT PANEL: Text & Handwriting Style -->
+  <aside>
+    <div id="webSerialWarn" class="notice" style="display:none;">
+      Web Serial is unavailable here. Open this file in <b>Chrome</b> or <b>Edge</b> on desktop (via <code>http://localhost</code> or direct file). Preview &amp; font editor still work offline!
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Text to Write (A4 Auto-Wrap)</span>
+        <button id="btnSample" class="sm">Sample</button>
+      </div>
+      <textarea id="txtInput" spellcheck="false">Dear Diary,
+Today I finished building my Arduino A4 pen plotter!
+With anti-jitter servo detach and curved single-stroke handwriting, every letter flows cleanly along the notebook lines.
+
+- Sarvasv</textarea>
+      <div class="row">
+        <button id="btnShuffle" class="sm">Shuffle Variation</button>
+        <button id="btnClearText" class="sm">Clear</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Handwriting Style</span></div>
+      <div class="grid2">
+        <label class="field">Style Mode
+          <select id="styleMode">
+            <option value="print">Natural Print</option>
+            <option value="script" selected>Flowing Script</option>
+          </select>
+        </label>
+        <label class="field">Ink Preview
+          <select id="inkColor">
+            <option value="#1a3a8a" selected>Blue Ballpoint</option>
+            <option value="#1d1f24">Black Ink</option>
+            <option value="#1e5c3a">Dark Green</option>
+          </select>
+        </label>
+      </div>
+
+      <div>
+        <div class="slider-hdr"><span>Cap Height (Font Size)</span><span id="valFontSize">6.0 mm</span></div>
+        <input id="fontSize" type="range" min="3.5" max="14" step="0.2" value="6.0" />
+      </div>
+      <div>
+        <div class="slider-hdr"><span>Line Spacing</span><span id="valLineSpace">8.0 mm</span></div>
+        <input id="lineSpace" type="range" min="5.5" max="20" step="0.5" value="8.0" />
+      </div>
+      <div>
+        <div class="slider-hdr"><span>Right Slant</span><span id="valSlant">7°</span></div>
+        <input id="slantDeg" type="range" min="-6" max="18" step="1" value="7" />
+      </div>
+      <div>
+        <div class="slider-hdr"><span>Humanize (Natural Variation)</span><span id="valHuman">45%</span></div>
+        <input id="humanize" type="range" min="0" max="100" step="5" value="45" />
+      </div>
+      <div>
+        <div class="slider-hdr"><span>Letter Spacing</span><span id="valLetterGap">1.00×</span></div>
+        <input id="letterGap" type="range" min="0.75" max="1.45" step="0.05" value="1.0" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>A4 Sheet Layout (210 × 297 mm)</span></div>
+      <div class="grid2">
+        <label class="field">Top Margin (mm)<input id="mTop" type="number" value="22" min="5" max="80" /></label>
+        <label class="field">Left Margin (mm)<input id="mLeft" type="number" value="22" min="5" max="80" /></label>
+        <label class="field">Right Margin (mm)<input id="mRight" type="number" value="15" min="5" max="80" /></label>
+        <label class="field">Bottom Margin (mm)<input id="mBottom" type="number" value="20" min="5" max="80" /></label>
+      </div>
+      <label class="field">Origin (0, 0) Reference
+        <select id="originMode">
+          <option value="margin" selected>Top-Left Margin (First Line Start)</option>
+          <option value="corner">Top-Left Physical Paper Corner</option>
+        </select>
+      </label>
+      <div class="grid2">
+        <label class="check"><input id="showRules" type="checkbox" checked /> Ruled lines</label>
+        <label class="check"><input id="showTravel" type="checkbox" /> Pen-up moves</label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER PANEL: Virtual A4 Sheet -->
+  <main>
+    <div class="preview-toolbar">
+      <div class="row" style="flex:0 0 auto;">
+        <button id="btnPrevPage" class="sm">&larr; Prev</button>
+        <span id="pageIndicator" style="font-weight:700; min-width:86px; text-align:center;">Page 1 / 1</span>
+        <button id="btnNextPage" class="sm">Next &rarr;</button>
+      </div>
+      <div class="stats">
+        <span>Area: <b id="statArea">173 × 255 mm</b></span>
+        <span>Strokes: <b id="statStrokes">0</b></span>
+        <span>Est. Time: <b id="statTime">0m 00s</b></span>
+      </div>
+    </div>
+
+    <div class="canvas-stage">
+      <canvas id="a4Canvas" width="840" height="1188"></canvas>
+    </div>
+
+    <div class="progress-wrap">
+      <span id="progressText" style="min-width:155px; color:var(--muted);">Idle — Ready to preview</span>
+      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+      <span id="progressPct" style="min-width:44px; text-align:right; font-weight:700;">0%</span>
+    </div>
+  </main>
+
+  <!-- RIGHT PANEL: Plotter Hardware & Calibration -->
+  <aside class="right">
+    <div class="card">
+      <div class="card-title"><span>Quick Alignment Tests (Pen UP)</span></div>
+      <div class="grid2">
+        <button id="btnDirTest" class="sm" disabled>4cm Dir Check</button>
+        <button id="btnBoxTest" class="sm" disabled>Trace A4 Box</button>
+      </div>
+      <button id="btnQuickWrite" class="sm" disabled>Write 1-Line Test Sample</button>
+      <div class="grid3">
+        <button id="btnZero" class="sm" disabled>Set (0,0)</button>
+        <button id="btnGoHome" class="sm" disabled>Go (0,0)</button>
+        <button id="btnMotorsOff" class="sm" disabled>Motors OFF</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Manual Jog</span>
+        <select id="jogStep" style="width:74px; padding:2px 5px; font-size:11px;">
+          <option value="1">1 mm</option>
+          <option value="5">5 mm</option>
+          <option value="10" selected>10 mm</option>
+          <option value="25">25 mm</option>
+          <option value="50">50 mm</option>
+        </select>
+      </div>
+      <div class="jog-pad">
+        <div></div>
+        <button id="jogUp" disabled>&uarr;</button>
+        <div></div>
+        <button id="jogLeft" disabled>&larr;</button>
+        <button id="jogCenter" disabled title="Go to (0,0)">0,0</button>
+        <button id="jogRight" disabled>&rarr;</button>
+        <div></div>
+        <button id="jogDown" disabled>&darr;</button>
+        <div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Servo &amp; Speed (Anti-Jitter)</span></div>
+      <div class="grid3">
+        <label class="field">UP (°)<input id="penUp" type="number" value="10" min="0" max="180" /></label>
+        <label class="field">DOWN (°)<input id="penDown" type="number" value="180" min="0" max="180" /></label>
+        <label class="field">Delay ms<input id="servoMs" type="number" value="260" min="40" max="800" /></label>
+      </div>
+      <label class="check"><input id="detachUp" type="checkbox" checked /> Detach servo when UP (always detached DOWN)</label>
+      <div class="grid3">
+        <button id="btnTestUp" class="sm" disabled>Test UP</button>
+        <button id="btnTestDown" class="sm" disabled>Test DOWN</button>
+        <button id="btnApplyCfg" class="sm primary" disabled>Apply</button>
+      </div>
+      <div class="grid2">
+        <label class="field">Draw Delay (µs)<input id="drawUs" type="number" value="380" min="150" max="2000" step="20" /></label>
+        <label class="field">Travel Delay (µs)<input id="travelUs" type="number" value="260" min="120" max="2000" step="20" /></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Axis Mapping &amp; Steps/mm</span></div>
+      <label class="check"><input id="swapXY" type="checkbox" checked /> Swap X/Y (Longer X = 297mm Height)</label>
+      <div class="grid2">
+        <label class="check"><input id="flipLine" type="checkbox" /> Flip L&harr;R</label>
+        <label class="check"><input id="flipPage" type="checkbox" /> Flip U&harr;D</label>
+      </div>
+      <div class="grid2">
+        <label class="field">Steps/mm X<input id="spmX" type="number" value="80" step="0.5" min="1" max="400" /></label>
+        <label class="field">Steps/mm Y<input id="spmY" type="number" value="80" step="0.5" min="1" max="400" /></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Serial Monitor Log</span>
+        <button id="btnClearLog" class="sm" style="padding:2px 7px; font-size:11px;">Clear</button>
+      </div>
+      <div id="serialLog" class="serial-log">Ready. Flash plotter_streamer.ino (115200 baud) and click Connect.</div>
+    </div>
+  </aside>
+</div>
+
+<!-- CUSTOM HANDWRITING MODAL -->
+<div id="fontModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span>Record Your Own Handwriting (Overrides Built-in Glyph)</span>
+      <button id="btnCloseModal" class="sm">Close</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:12px; color:var(--muted);">
+          Pick any letter, draw it inside the ruled box (blue = x-height, red = baseline), then click <b>Save Glyph</b>. Green underline = your custom letter.
+        </div>
+        <div id="glyphPicker" class="glyph-picker"></div>
+        <div class="row">
+          <button id="btnExportFont" class="sm">Export JSON</button>
+          <button id="btnImportFont" class="sm">Import JSON</button>
+          <input id="importFile" type="file" accept=".json" style="display:none" />
+        </div>
+        <button id="btnResetAllCustom" class="sm danger">Reset All Custom Letters</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="row" style="justify-content:space-between;">
+          <span style="font-size:14px; font-weight:700;">Drawing: <code id="curGlyphLabel" style="font-size:18px; color:#82b1ff;">a</code></span>
+          <div class="row" style="flex:0 0 auto;">
+            <button id="btnPadUndo" class="sm">Undo Stroke</button>
+            <button id="btnPadClear" class="sm">Clear</button>
+            <button id="btnPadResetGlyph" class="sm">Use Default</button>
+          </div>
+        </div>
+        <canvas id="drawPad" width="440" height="300"></canvas>
+        <div class="row">
+          <button id="btnSaveGlyph" class="success">Save Glyph &amp; Next &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. SINGLE-STROKE NATURAL HANDWRITING FONT (Proportional + Smooth Splines)
+  // Coordinates: x in [0..w], y=0 baseline, y=0.55 x-height, y=1.0 cap, y=-0.35 descender
+  // Point format: [x, y] = smooth Catmull-Rom point, [x, y, 1] = sharp corner/cusp
+  // =========================================================================
+  const BASE_FONT = {
+    'a': { w: 0.72, joinOut: [0.74, 0.06], s: [
+      [[0.62,0.48],[0.42,0.56],[0.16,0.44],[0.13,0.18],[0.32,0.01],[0.56,0.16],[0.63,0.52,1],[0.64,0.06],[0.74,0.06]]
+    ]},
+    'b': { w: 0.70, s: [
+      [[0.15,0.98],[0.14,0.02,1],[0.16,0.34],[0.38,0.56],[0.62,0.42],[0.60,0.12],[0.36,0.00],[0.14,0.10]]
+    ]},
+    'c': { w: 0.64, joinOut: [0.62, 0.08], s: [
+      [[0.58,0.48],[0.40,0.56],[0.16,0.43],[0.13,0.17],[0.32,0.00],[0.62,0.08]]
+    ]},
+    'd': { w: 0.74, joinOut: [0.74, 0.06], s: [
+      [[0.62,0.46],[0.40,0.56],[0.15,0.43],[0.13,0.16],[0.34,0.00],[0.58,0.18],[0.64,0.98,1],[0.63,0.05],[0.74,0.06]]
+    ]},
+    'e': { w: 0.66, joinOut: [0.64, 0.08], s: [
+      [[0.16,0.28],[0.56,0.34],[0.58,0.49],[0.38,0.56],[0.14,0.42],[0.13,0.15],[0.34,0.00],[0.64,0.08]]
+    ]},
+    'f': { w: 0.48, s: [
+      [[0.56,0.90],[0.42,1.00],[0.27,0.88],[0.24,0.38],[0.22,-0.06]],
+      [[0.06,0.54],[0.50,0.56]]
+    ]},
+    'g': { w: 0.72, s: [
+      [[0.62,0.48],[0.40,0.56],[0.15,0.43],[0.13,0.16],[0.34,0.00],[0.58,0.18],[0.63,0.54,1],[0.61,-0.16],[0.48,-0.34],[0.24,-0.33],[0.12,-0.20],[0.20,-0.12]]
+    ]},
+    'h': { w: 0.70, joinOut: [0.70, 0.06], s: [
+      [[0.14,0.98],[0.13,0.01,1],[0.15,0.34],[0.36,0.56],[0.58,0.44],[0.60,0.06],[0.70,0.06]]
+    ]},
+    'i': { w: 0.34, joinOut: [0.30, 0.05], s: [
+      [[0.18,0.54],[0.17,0.06],[0.28,0.05]],
+      [[0.18,0.78],[0.20,0.74]]
+    ]},
+    'j': { w: 0.42, s: [
+      [[0.30,0.54],[0.29,-0.16],[0.19,-0.34],[0.04,-0.28]],
+      [[0.30,0.78],[0.32,0.74]]
+    ]},
+    'k': { w: 0.66, joinOut: [0.64, 0.04], s: [
+      [[0.14,0.98],[0.13,0.00]],
+      [[0.56,0.54],[0.15,0.24,1],[0.58,0.02],[0.66,0.05]]
+    ]},
+    'l': { w: 0.34, joinOut: [0.31, 0.04], s: [
+      [[0.18,0.98],[0.17,0.12],[0.29,0.04]]
+    ]},
+    'm': { w: 1.04, joinOut: [1.02, 0.06], s: [
+      [[0.10,0.55],[0.10,0.01,1],[0.12,0.36],[0.28,0.56],[0.46,0.44],[0.47,0.01,1],[0.49,0.36],[0.68,0.56],[0.88,0.44],[0.90,0.06],[1.02,0.06]]
+    ]},
+    'n': { w: 0.72, joinOut: [0.70, 0.06], s: [
+      [[0.14,0.55],[0.14,0.01,1],[0.16,0.36],[0.36,0.56],[0.58,0.44],[0.60,0.06],[0.70,0.06]]
+    ]},
+    'o': { w: 0.68, s: [
+      [[0.52,0.52],[0.32,0.56],[0.12,0.39],[0.14,0.12],[0.36,0.00],[0.60,0.16],[0.58,0.45],[0.46,0.54]]
+    ]},
+    'p': { w: 0.72, s: [
+      [[0.15,0.55],[0.14,-0.34,1],[0.16,0.34],[0.38,0.56],[0.62,0.42],[0.60,0.12],[0.36,0.00],[0.15,0.10]]
+    ]},
+    'q': { w: 0.74, s: [
+      [[0.62,0.48],[0.40,0.56],[0.15,0.43],[0.13,0.16],[0.34,0.00],[0.58,0.18],[0.63,0.54,1],[0.62,-0.34,1],[0.74,-0.22]]
+    ]},
+    'r': { w: 0.50, s: [
+      [[0.15,0.55],[0.15,0.01,1],[0.17,0.35],[0.32,0.54],[0.48,0.51]]
+    ]},
+    's': { w: 0.60, s: [
+      [[0.52,0.48],[0.36,0.56],[0.15,0.48],[0.16,0.34],[0.36,0.27],[0.54,0.18],[0.50,0.04],[0.30,0.00],[0.11,0.08]]
+    ]},
+    't': { w: 0.48, joinOut: [0.46, 0.06], s: [
+      [[0.23,0.88],[0.22,0.10],[0.34,0.01],[0.46,0.06]],
+      [[0.06,0.56],[0.48,0.58]]
+    ]},
+    'u': { w: 0.72, joinOut: [0.71, 0.06], s: [
+      [[0.14,0.55],[0.15,0.16],[0.31,0.00],[0.54,0.16],[0.61,0.55,1],[0.61,0.06],[0.71,0.06]]
+    ]},
+    'v': { w: 0.64, s: [
+      [[0.09,0.55],[0.34,0.01,1],[0.60,0.55]]
+    ]},
+    'w': { w: 0.94, s: [
+      [[0.08,0.55],[0.25,0.01,1],[0.46,0.42,1],[0.67,0.01,1],[0.88,0.55]]
+    ]},
+    'x': { w: 0.62, s: [
+      [[0.10,0.54],[0.56,0.01]],
+      [[0.56,0.54],[0.10,0.01]]
+    ]},
+    'y': { w: 0.70, s: [
+      [[0.12,0.55],[0.15,0.16],[0.33,0.01],[0.55,0.18],[0.60,0.55,1],[0.58,-0.16],[0.44,-0.34],[0.21,-0.32],[0.10,-0.20]]
+    ]},
+    'z': { w: 0.62, s: [
+      [[0.11,0.54],[0.56,0.54,1],[0.11,0.02,1],[0.58,0.02]]
+    ]},
+
+    // UPPERCASE A-Z (Natural handwritten proportions)
+    'A': { w: 0.84, s: [
+      [[0.08,0.00],[0.42,1.00,1],[0.76,0.00]],
+      [[0.20,0.34],[0.64,0.36]]
+    ]},
+    'B': { w: 0.78, s: [
+      [[0.14,0.98],[0.13,0.00]],
+      [[0.14,0.98],[0.52,0.98],[0.68,0.84],[0.64,0.62],[0.46,0.52],[0.16,0.52,1],[0.52,0.51],[0.72,0.36],[0.70,0.12],[0.50,0.00],[0.13,0.00]]
+    ]},
+    'C': { w: 0.78, s: [
+      [[0.70,0.84],[0.50,1.00],[0.22,0.84],[0.12,0.48],[0.20,0.14],[0.46,0.00],[0.72,0.14]]
+    ]},
+    'D': { w: 0.82, s: [
+      [[0.14,0.98],[0.13,0.00]],
+      [[0.14,0.98],[0.48,0.98],[0.72,0.78],[0.74,0.38],[0.62,0.10],[0.40,0.00],[0.13,0.00]]
+    ]},
+    'E': { w: 0.72, s: [
+      [[0.64,0.98],[0.14,0.98,1],[0.13,0.00,1],[0.66,0.00]],
+      [[0.14,0.51],[0.54,0.52]]
+    ]},
+    'F': { w: 0.68, s: [
+      [[0.64,0.98],[0.14,0.98,1],[0.13,0.00]],
+      [[0.14,0.52],[0.54,0.53]]
+    ]},
+    'G': { w: 0.82, s: [
+      [[0.70,0.84],[0.48,1.00],[0.20,0.82],[0.12,0.46],[0.20,0.12],[0.46,0.00],[0.70,0.14],[0.72,0.44,1],[0.46,0.44]]
+    ]},
+    'H': { w: 0.80, s: [
+      [[0.14,0.98],[0.13,0.00]],
+      [[0.68,0.98],[0.67,0.00]],
+      [[0.14,0.50],[0.68,0.52]]
+    ]},
+    'I': { w: 0.44, s: [
+      [[0.22,0.98],[0.21,0.00]],
+      [[0.08,0.98],[0.36,0.98]],
+      [[0.08,0.00],[0.36,0.00]]
+    ]},
+    'J': { w: 0.64, s: [
+      [[0.52,0.98],[0.50,0.22],[0.36,0.00],[0.16,0.02],[0.08,0.18]],
+      [[0.28,0.98],[0.60,0.98]]
+    ]},
+    'K': { w: 0.76, s: [
+      [[0.14,0.98],[0.13,0.00]],
+      [[0.68,0.98],[0.15,0.46,1],[0.70,0.00]]
+    ]},
+    'L': { w: 0.68, s: [
+      [[0.14,0.98],[0.13,0.00,1],[0.64,0.00]]
+    ]},
+    'M': { w: 0.98, s: [
+      [[0.12,0.00],[0.14,0.98,1],[0.49,0.26,1],[0.84,0.98,1],[0.86,0.00]]
+    ]},
+    'N': { w: 0.80, s: [
+      [[0.14,0.00],[0.14,0.98,1],[0.68,0.02,1],[0.68,0.98]]
+    ]},
+    'O': { w: 0.84, s: [
+      [[0.46,1.00],[0.20,0.84],[0.12,0.48],[0.20,0.12],[0.46,0.00],[0.72,0.16],[0.76,0.54],[0.66,0.88],[0.44,1.00]]
+    ]},
+    'P': { w: 0.76, s: [
+      [[0.14,0.00],[0.14,0.98,1],[0.52,0.98],[0.70,0.82],[0.68,0.58],[0.48,0.46],[0.14,0.46]]
+    ]},
+    'Q': { w: 0.86, s: [
+      [[0.46,1.00],[0.20,0.84],[0.12,0.48],[0.20,0.12],[0.46,0.00],[0.72,0.16],[0.76,0.54],[0.66,0.88],[0.44,1.00]],
+      [[0.52,0.24],[0.78,-0.04]]
+    ]},
+    'R': { w: 0.78, s: [
+      [[0.14,0.00],[0.14,0.98,1],[0.50,0.98],[0.68,0.82],[0.66,0.58],[0.46,0.47],[0.14,0.47]],
+      [[0.40,0.47],[0.70,0.00]]
+    ]},
+    'S': { w: 0.74, s: [
+      [[0.64,0.86],[0.44,1.00],[0.18,0.88],[0.14,0.68],[0.36,0.53],[0.64,0.38],[0.66,0.14],[0.42,0.00],[0.14,0.12]]
+    ]},
+    'T': { w: 0.74, s: [
+      [[0.06,0.98],[0.68,0.98]],
+      [[0.37,0.98],[0.36,0.00]]
+    ]},
+    'U': { w: 0.80, s: [
+      [[0.14,0.98],[0.14,0.24],[0.30,0.00],[0.54,0.00],[0.68,0.24],[0.68,0.98]]
+    ]},
+    'V': { w: 0.80, s: [
+      [[0.10,0.98],[0.40,0.00,1],[0.72,0.98]]
+    ]},
+    'W': { w: 1.06, s: [
+      [[0.08,0.98],[0.28,0.00,1],[0.53,0.62,1],[0.76,0.00,1],[0.98,0.98]]
+    ]},
+    'X': { w: 0.76, s: [
+      [[0.12,0.98],[0.66,0.00]],
+      [[0.66,0.98],[0.12,0.00]]
+    ]},
+    'Y': { w: 0.76, s: [
+      [[0.10,0.98],[0.38,0.48,1],[0.66,0.98]],
+      [[0.38,0.48],[0.37,0.00]]
+    ]},
+    'Z': { w: 0.74, s: [
+      [[0.12,0.98],[0.64,0.98,1],[0.12,0.00,1],[0.66,0.00]]
+    ]},
+
+    // DIGITS 0-9
+    '0': { w: 0.72, s: [
+      [[0.40,0.98],[0.18,0.82],[0.12,0.46],[0.18,0.12],[0.40,0.00],[0.60,0.16],[0.64,0.54],[0.56,0.86],[0.38,0.98]]
+    ]},
+    '1': { w: 0.50, s: [
+      [[0.14,0.80],[0.30,0.98,1],[0.29,0.00]],
+      [[0.12,0.00],[0.46,0.00]]
+    ]},
+    '2': { w: 0.70, s: [
+      [[0.14,0.80],[0.32,0.98],[0.56,0.92],[0.62,0.72],[0.44,0.44],[0.12,0.00,1],[0.64,0.00]]
+    ]},
+    '3': { w: 0.70, s: [
+      [[0.14,0.86],[0.34,0.98],[0.58,0.88],[0.58,0.64],[0.34,0.52,1],[0.58,0.40],[0.62,0.14],[0.40,0.00],[0.14,0.12]]
+    ]},
+    '4': { w: 0.72, s: [
+      [[0.52,0.00],[0.52,0.98,1],[0.10,0.34,1],[0.66,0.34]]
+    ]},
+    '5': { w: 0.70, s: [
+      [[0.58,0.98],[0.18,0.98,1],[0.15,0.54,1],[0.40,0.60],[0.62,0.44],[0.60,0.14],[0.36,0.00],[0.14,0.10]]
+    ]},
+    '6': { w: 0.70, s: [
+      [[0.56,0.92],[0.34,0.98],[0.16,0.74],[0.12,0.32],[0.24,0.02],[0.48,0.02],[0.62,0.22],[0.54,0.48],[0.32,0.54],[0.14,0.38]]
+    ]},
+    '7': { w: 0.68, s: [
+      [[0.12,0.98],[0.62,0.98,1],[0.28,0.00]]
+    ]},
+    '8': { w: 0.70, s: [
+      [[0.36,0.52],[0.18,0.66],[0.20,0.88],[0.38,0.98],[0.56,0.88],[0.56,0.66],[0.36,0.52],[0.14,0.34],[0.16,0.10],[0.38,0.00],[0.58,0.12],[0.58,0.36],[0.36,0.52]]
+    ]},
+    '9': { w: 0.70, s: [
+      [[0.58,0.66],[0.42,0.52],[0.18,0.58],[0.14,0.82],[0.34,0.98],[0.56,0.88],[0.60,0.60],[0.52,0.18],[0.36,0.00],[0.16,0.04]]
+    ]},
+
+    // PUNCTUATION
+    '.': { w: 0.28, s: [[[0.12,0.07],[0.16,0.02],[0.10,0.02],[0.12,0.07]]] },
+    ',': { w: 0.30, s: [[[0.16,0.10],[0.15,-0.04],[0.06,-0.16]]] },
+    '!': { w: 0.32, s: [[[0.16,0.98],[0.15,0.26]], [[0.15,0.08],[0.16,0.02]]] },
+    '?': { w: 0.62, s: [[[0.14,0.82],[0.30,0.98],[0.52,0.90],[0.54,0.70],[0.34,0.48],[0.32,0.30]], [[0.32,0.08],[0.33,0.02]]] },
+    ':': { w: 0.30, s: [[[0.15,0.54],[0.16,0.48]], [[0.15,0.10],[0.16,0.04]]] },
+    ';': { w: 0.32, s: [[[0.16,0.54],[0.17,0.48]], [[0.16,0.10],[0.15,-0.04],[0.06,-0.16]]] },
+    '-': { w: 0.50, s: [[[0.10,0.34],[0.42,0.34]]] },
+    '_': { w: 0.64, s: [[[0.06,-0.08],[0.58,-0.08]]] },
+    '\'': { w: 0.26, s: [[[0.14,0.98],[0.11,0.76]]] },
+    '"': { w: 0.44, s: [[[0.14,0.98],[0.11,0.78]], [[0.32,0.98],[0.29,0.78]]] },
+    '(': { w: 0.42, s: [[[0.34,1.00],[0.16,0.72],[0.14,0.28],[0.34,-0.06]]] },
+    ')': { w: 0.42, s: [[[0.10,1.00],[0.28,0.72],[0.30,0.28],[0.10,-0.06]]] },
+    '/': { w: 0.52, s: [[[0.44,0.98],[0.08,-0.04]]] },
+    '+': { w: 0.64, s: [[[0.32,0.72],[0.32,0.16]], [[0.08,0.44],[0.56,0.44]]] },
+    '=': { w: 0.64, s: [[[0.10,0.56],[0.54,0.56]], [[0.10,0.32],[0.54,0.32]]] },
+    '*': { w: 0.56, s: [[[0.28,0.88],[0.28,0.44]], [[0.10,0.76],[0.46,0.56]], [[0.46,0.76],[0.10,0.56]]] },
+    '&': { w: 0.78, s: [[[0.68,0.02],[0.24,0.62],[0.22,0.86],[0.38,0.98],[0.54,0.88],[0.48,0.68],[0.14,0.34],[0.16,0.10],[0.38,0.00],[0.68,0.34]]] },
+    '#': { w: 0.74, s: [[[0.26,0.92],[0.18,0.06]], [[0.54,0.92],[0.46,0.06]], [[0.08,0.64],[0.66,0.64]], [[0.06,0.34],[0.64,0.34]]] },
+    '%': { w: 0.80, s: [[[0.68,0.96],[0.12,0.02]], [[0.24,0.94],[0.14,0.84],[0.24,0.74],[0.34,0.84],[0.24,0.94]], [[0.58,0.26],[0.48,0.16],[0.58,0.06],[0.68,0.16],[0.58,0.26]]] },
+    '@': { w: 0.90, s: [[[0.62,0.52],[0.44,0.62],[0.28,0.48],[0.30,0.26],[0.48,0.22],[0.60,0.38],[0.64,0.58],[0.60,0.24],[0.74,0.26],[0.82,0.54],[0.70,0.86],[0.42,0.96],[0.16,0.76],[0.10,0.40],[0.24,0.08],[0.56,0.02],[0.78,0.10]]] },
+    '[': { w: 0.40, s: [[[0.32,1.00],[0.14,1.00,1],[0.14,-0.06,1],[0.32,-0.06]]] },
+    ']': { w: 0.40, s: [[[0.10,1.00],[0.28,1.00,1],[0.28,-0.06,1],[0.10,-0.06]]] }
+  };
+
+  // =========================================================================
+  // 2. STATE & PERSISTENCE
+  // =========================================================================
+  const A4_W = 210;
+  const A4_H = 297;
+  let customFont = JSON.parse(localStorage.getItem('a4_custom_font_v1') || '{}');
+  let randomSeed = 42;
+  let pages = [];
+  let currentPageIdx = 0;
+
+  // Live serial state
+  let port = null;
+  let reader = null;
+  let writer = null;
+  let readBuf = '';
+  let waitingResolve = null;
+  let isPlotting = false;
+  let isPaused = false;
+  let abortFlag = false;
+  let livePenPage = { x: 0, y: 0, down: false };
+  let completedSegCount = 0;
+
+  // DOM helper
+  const $ = id => document.getElementById(id);
+
+  // Save/load settings
+  const SETTING_IDS = [
+    'styleMode','inkColor','fontSize','lineSpace','slantDeg','humanize','letterGap',
+    'mTop','mLeft','mRight','mBottom','originMode','showRules','showTravel',
+    'penUp','penDown','servoMs','detachUp','drawUs','travelUs',
+    'swapXY','flipLine','flipPage','spmX','spmY'
+  ];
+
+  function loadSettings() {
+    const saved = JSON.parse(localStorage.getItem('a4_plotter_cfg_v1') || '{}');
+    for (const id of SETTING_IDS) {
+      const el = $(id);
+      if (!el || saved[id] === undefined) continue;
+      if (el.type === 'checkbox') el.checked = !!saved[id];
+      else el.value = saved[id];
+    }
+    updateSliderLabels();
+  }
+
+  function saveSettings() {
+    const obj = {};
+    for (const id of SETTING_IDS) {
+      const el = $(id);
+      if (!el) continue;
+      obj[id] = el.type === 'checkbox' ? el.checked : el.value;
+    }
+    localStorage.setItem('a4_plotter_cfg_v1', JSON.stringify(obj));
+  }
+
+  function updateSliderLabels() {
+    $('valFontSize').textContent  = parseFloat($('fontSize').value).toFixed(1) + ' mm';
+    $('valLineSpace').textContent = parseFloat($('lineSpace').value).toFixed(1) + ' mm';
+    $('valSlant').textContent     = $('slantDeg').value + '°';
+    $('valHuman').textContent     = $('humanize').value + '%';
+    $('valLetterGap').textContent = parseFloat($('letterGap').value).toFixed(2) + '×';
+  }
+
+  // Deterministic PRNG (Mulberry32) so preview matches plotted output identically
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // =========================================================================
+  // 3. CATMULL-ROM SPLINE INTERPOLATION & HANDWRITING LAYOUT ENGINE
+  // =========================================================================
+  function sampleCatmullRom(pts, samplesPerSeg) {
+    if (pts.length <= 2) return pts.map(p => [p[0], p[1]]);
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[Math.min(pts.length - 1, i + 2)];
+      const dist = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      const steps = Math.max(2, Math.min(12, Math.ceil(dist * samplesPerSeg)));
+      for (let k = 0; k < steps; k++) {
+        const t = k / steps;
+        const t2 = t * t, t3 = t2 * t;
+        const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2*p0[0] - 5*p1[0] + 4*p2[0] - p3[0]) * t2 + (-p0[0] + 3*p1[0] - 3*p2[0] + p3[0]) * t3);
+        const y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2*p0[1] - 5*p1[1] + 4*p2[1] - p3[1]) * t2 + (-p0[1] + 3*p1[1] - 3*p2[1] + p3[1]) * t3);
+        out.push([x, y]);
+      }
+    }
+    out.push([pts[pts.length - 1][0], pts[pts.length - 1][1]]);
+    return out;
+  }
+
+  // Split stroke at sharp-corner flags ([x,y,1]) so curves stay smooth and peaks stay crisp
+  function expandStroke(rawPts, samplesPerSeg) {
+    if (rawPts.length < 2) return [];
+    const subCurves = [];
+    let cur = [rawPts[0]];
+    for (let i = 1; i < rawPts.length; i++) {
+      cur.push(rawPts[i]);
+      if (rawPts[i][2] === 1 && i < rawPts.length - 1) {
+        subCurves.push(cur);
+        cur = [rawPts[i]];
+      }
+    }
+    subCurves.push(cur);
+
+    const result = [];
+    for (let c = 0; c < subCurves.length; c++) {
+      const sampled = sampleCatmullRom(subCurves[c], samplesPerSeg);
+      for (let j = (c === 0 ? 0 : 1); j < sampled.length; j++) {
+        result.push(sampled[j]);
+      }
+    }
+    return result;
+  }
+
+  function getGlyphDef(ch) {
+    if (customFont[ch]) return customFont[ch];
+    if (BASE_FONT[ch]) return BASE_FONT[ch];
+    const up = ch.toUpperCase();
+    if (BASE_FONT[up]) return BASE_FONT[up];
+    return null;
+  }
+
+  function generatePages(overrideText = null) {
+    const text = overrideText !== null ? overrideText : $('txtInput').value;
+    const style = $('styleMode').value;
+    const capH = parseFloat($('fontSize').value) || 6.0;
+    const lineH = parseFloat($('lineSpace').value) || 8.0;
+    const baseSlantDeg = parseFloat($('slantDeg').value) || 0;
+    const human = (parseFloat($('humanize').value) || 0) / 100;
+    const gapMult = parseFloat($('letterGap').value) || 1.0;
+
+    const mTop = Math.max(5, parseFloat($('mTop').value) || 22);
+    const mLeft = Math.max(5, parseFloat($('mLeft').value) || 22);
+    const mRight = Math.max(5, parseFloat($('mRight').value) || 15);
+    const mBottom = Math.max(5, parseFloat($('mBottom').value) || 20);
+
+    const usableW = Math.max(20, A4_W - mLeft - mRight);
+    const usableH = Math.max(20, A4_H - mTop - mBottom);
+    $('statArea').textContent = `${usableW.toFixed(0)} × ${usableH.toFixed(0)} mm`;
+
+    const rng = mulberry32(randomSeed);
+    const randS = () => (rng() * 2 - 1); // [-1, 1]
+
+    const nominalW = capH * 0.68;
+    const charPad = capH * 0.08 * gapMult;
+    const spaceW = capH * 0.44 * gapMult;
+
+    const outPages = [];
+    let curPage = { strokes: [], charCount: 0 };
+    let cursorX = mLeft;
+    let lineIdx = 0;
+
+    // Baseline of first line sits capH below mTop so ascenders stay inside top margin
+    const lineBaseline = idx => mTop + capH + idx * lineH;
+
+    function pushNewPage() {
+      outPages.push(curPage);
+      curPage = { strokes: [], charCount: 0 };
+      cursorX = mLeft;
+      lineIdx = 0;
+    }
+
+    function nextLine() {
+      cursorX = mLeft + randS() * human * 0.6; // subtle natural left-margin drift
+      lineIdx++;
+      if (lineBaseline(lineIdx) + capH * 0.35 > A4_H - mBottom) {
+        pushNewPage();
+      }
+    }
+
+    function measureWord(word) {
+      let w = 0;
+      for (const ch of word) {
+        const g = getGlyphDef(ch);
+        w += (g ? g.w * nominalW : spaceW) + charPad;
+      }
+      return w;
+    }
+
+    const paragraphs = text.replace(/\r/g, '').split('\n');
+
+    for (let pIdx = 0; pIdx < paragraphs.length; pIdx++) {
+      const para = paragraphs[pIdx];
+      if (para.length === 0) {
+        nextLine();
+        continue;
+      }
+
+      const tokens = para.split(/(\s+)/);
+      for (let tIdx = 0; tIdx < tokens.length; tIdx++) {
+        const tok = tokens[tIdx];
+        if (!tok) continue;
+
+        if (/^\s+$/.test(tok)) {
+          if (cursorX > mLeft + 0.5) {
+            const spaces = tok.replace(/\t/g, '    ').length;
+            cursorX += spaces * spaceW * (1 + randS() * human * 0.14);
+          }
+          continue;
+        }
+
+        const wWidth = measureWord(tok);
+        if (cursorX > mLeft + 1 && (cursorX + wWidth > A4_W - mRight)) {
+          nextLine();
+        }
+
+        let prevJoinEnd = null;
+        const linePhase = rng() * Math.PI * 2;
+
+        for (let ci = 0; ci < tok.length; ci++) {
+          const ch = tok[ci];
+          const g = getGlyphDef(ch);
+          if (!g) { cursorX += spaceW * 0.7; prevJoinEnd = null; continue; }
+
+          const scaleX = 1 + randS() * human * 0.07;
+          const scaleY = 1 + randS() * human * 0.065;
+          const advW = g.w * nominalW * scaleX;
+
+          if (cursorX + advW > A4_W - mRight) {
+            nextLine();
+            prevJoinEnd = null;
+          }
+
+          const slantRad = ((baseSlantDeg + (style === 'script' ? 4 : 0) + randS() * human * 3.8) * Math.PI) / 180;
+          const slantTan = Math.tan(slantRad);
+
+          // Gentle natural baseline wave + tiny per-letter vertical jitter
+          const waveY = Math.sin((cursorX - mLeft) * 0.045 + linePhase) * human * 0.35;
+          const baseY = lineBaseline(lineIdx) + waveY + randS() * human * 0.28;
+
+          const transformPt = (gx, gy) => {
+            const lx = gx * nominalW * scaleX;
+            const ly = gy * capH * scaleY;
+            const px = cursorX + lx + ly * slantTan;
+            const py = baseY - ly;
+            return [px, py];
+          };
+
+          const isLower = ch >= 'a' && ch <= 'z';
+          const canJoinIn = style === 'script' && isLower && prevJoinEnd && !customFont[ch];
+
+          for (let si = 0; si < g.s.length; si++) {
+            const rawStroke = g.s[si];
+            // Perturb internal control points slightly so repeated letters never look cloned
+            const perturbed = rawStroke.map((pt, pi) => {
+              const jx = (pi === 0 || pi === rawStroke.length - 1) ? randS() * human * 0.015 : randS() * human * 0.032;
+              const jy = (pi === 0 || pi === rawStroke.length - 1) ? randS() * human * 0.015 : randS() * human * 0.032;
+              return pt[2] === 1 ? [pt[0] + jx, pt[1] + jy, 1] : [pt[0] + jx, pt[1] + jy];
+            });
+
+            // Sample smoother curves: higher density for custom/larger fonts
+            const ptsNorm = expandStroke(perturbed, 9);
+            const ptsMm = ptsNorm.map(p => transformPt(p[0], p[1]));
+
+            // In Flowing Script mode, connect eligible adjacent lowercase strokes with a single continuous line
+            if (si === 0 && canJoinIn && ptsMm.length > 0 && curPage.strokes.length > 0) {
+              const firstPt = ptsMm[0];
+              const dJoin = Math.hypot(firstPt[0] - prevJoinEnd[0], firstPt[1] - prevJoinEnd[1]);
+              if (dJoin < capH * 0.85) {
+                const prevStroke = curPage.strokes[curPage.strokes.length - 1];
+                const midX = (prevJoinEnd[0] + firstPt[0]) * 0.5;
+                const midY = Math.max(prevJoinEnd[1], firstPt[1]) + capH * 0.04;
+                prevStroke.push([midX, midY]);
+                for (const pt of ptsMm) prevStroke.push(pt);
+                continue;
+              }
+            }
+            if (ptsMm.length >= 2) curPage.strokes.push(ptsMm);
+          }
+
+          if (style === 'script' && g.joinOut && !customFont[ch]) {
+            const lastStroke = curPage.strokes[curPage.strokes.length - 1];
+            prevJoinEnd = lastStroke ? lastStroke[lastStroke.length - 1] : null;
+          } else {
+            prevJoinEnd = null;
+          }
+
+          curPage.charCount++;
+          cursorX += advW + charPad * (1 + randS() * human * 0.25);
+        }
+      }
+      if (pIdx < paragraphs.length - 1) nextLine();
+    }
+
+    outPages.push(curPage);
+    return outPages;
+  }
+
+  // Convert A4 page (mm) to Arduino physical (x, y) based on Origin + Axis Mapping
+  function pageToPlotter(px, py) {
+    const mTop = Math.max(5, parseFloat($('mTop').value) || 22);
+    const mLeft = Math.max(5, parseFloat($('mLeft').value) || 22);
+    const useMarginOrigin = $('originMode').value === 'margin';
+
+    let col = useMarginOrigin ? (px - mLeft) : px;
+    let row = useMarginOrigin ? (py - mTop)  : py;
+
+    if ($('flipLine').checked) col = -col;
+    if ($('flipPage').checked) row = -row;
+
+    const swap = $('swapXY').checked;
+    return {
+      x: swap ? row : col,
+      y: swap ? col : row
+    };
+  }
+
+  // =========================================================================
+  // 4. A4 CANVAS RENDERER & TIME ESTIMATOR
+  // =========================================================================
+  function estimateTimeSec(page) {
+    const drawUs = parseFloat($('drawUs').value) || 380;
+    const travelUs = parseFloat($('travelUs').value) || 260;
+    const spm = parseFloat($('spmX').value) || 80;
+    const servoMs = parseFloat($('servoMs').value) || 260;
+
+    let drawDist = 0, travelDist = 0;
+    let lx = 0, ly = 0;
+    for (const st of page.strokes) {
+      if (st.length < 2) continue;
+      travelDist += Math.hypot(st[0][0] - lx, st[0][1] - ly);
+      for (let i = 1; i < st.length; i++) {
+        drawDist += Math.hypot(st[i][0] - st[i-1][0], st[i][1] - st[i-1][1]);
+      }
+      lx = st[st.length-1][0];
+      ly = st[st.length-1][1];
+    }
+    const drawSec = (drawDist * spm * (drawUs + 15)) / 1e6;
+    const travelSec = (travelDist * spm * (travelUs + 15)) / 1e6;
+    const liftSec = (page.strokes.length * (servoMs * 2 + 60)) / 1000;
+    return drawSec + travelSec + liftSec;
+  }
+
+  function renderPreview() {
+    const canvas = $('a4Canvas');
+    const ctx = canvas.getContext('2d');
+    const scale = canvas.width / A4_W; // 4 px per mm
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#fbfaf5';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const mTop = Math.max(5, parseFloat($('mTop').value) || 22);
+    const mLeft = Math.max(5, parseFloat($('mLeft').value) || 22);
+    const mRight = Math.max(5, parseFloat($('mRight').value) || 15);
+    const mBottom = Math.max(5, parseFloat($('mBottom').value) || 20);
+    const capH = parseFloat($('fontSize').value) || 6.0;
+    const lineH = parseFloat($('lineSpace').value) || 8.0;
+
+    // Virtual notebook ruled lines
+    if ($('showRules').checked) {
+      ctx.strokeStyle = 'rgba(130, 170, 225, 0.35)';
+      ctx.lineWidth = 1;
+      for (let y = mTop + capH; y <= A4_H - mBottom + 0.5; y += lineH) {
+        ctx.beginPath();
+        ctx.moveTo(0, y * scale);
+        ctx.lineTo(canvas.width, y * scale);
+        ctx.stroke();
+      }
+      // Red notebook margin line
+      ctx.strokeStyle = 'rgba(225, 95, 95, 0.42)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(mLeft * scale, 0);
+      ctx.lineTo(mLeft * scale, canvas.height);
+      ctx.stroke();
+    }
+
+    // Writable area dashed border
+    ctx.save();
+    ctx.strokeStyle = 'rgba(120, 130, 150, 0.35)';
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(mLeft * scale, mTop * scale, (A4_W - mLeft - mRight) * scale, (A4_H - mTop - mBottom) * scale);
+    ctx.restore();
+
+    // Origin (0,0) target crosshair
+    const ox = ($('originMode').value === 'margin' ? mLeft : 0) * scale;
+    const oy = ($('originMode').value === 'margin' ? mTop : 0) * scale;
+    ctx.strokeStyle = '#e5484d';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(ox, oy, 7, 0, Math.PI * 2);
+    ctx.moveTo(ox - 12, oy); ctx.lineTo(ox + 12, oy);
+    ctx.moveTo(ox, oy - 12); ctx.lineTo(ox, oy + 12);
+    ctx.stroke();
+    ctx.fillStyle = '#e5484d';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('(0,0)', ox + 9, oy - 5);
+
+    const page = pages[currentPageIdx] || { strokes: [], charCount: 0 };
+
+    // Optional pen-up travel lines
+    if ($('showTravel').checked && page.strokes.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(229, 72, 77, 0.25)';
+      ctx.setLineDash([3, 4]);
+      ctx.lineWidth = 1;
+      let lx = $('originMode').value === 'margin' ? mLeft : 0;
+      let ly = $('originMode').value === 'margin' ? mTop : 0;
+      ctx.beginPath();
+      for (const st of page.strokes) {
+        if (st.length < 2) continue;
+        ctx.moveTo(lx * scale, ly * scale);
+        ctx.lineTo(st[0][0] * scale, st[0][1] * scale);
+        lx = st[st.length-1][0];
+        ly = st[st.length-1][1];
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Ink strokes
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(1.3, scale * 0.36);
+
+    let segCounter = 0;
+    for (const st of page.strokes) {
+      if (st.length < 2) continue;
+      for (let i = 1; i < st.length; i++) {
+        segCounter++;
+        ctx.strokeStyle = (isPlotting && segCounter <= completedSegCount) ? '#1ea968' : $('inkColor').value;
+        ctx.beginPath();
+        ctx.moveTo(st[i-1][0] * scale, st[i-1][1] * scale);
+        ctx.lineTo(st[i][0] * scale, st[i][1] * scale);
+        ctx.stroke();
+      }
+    }
+
+    // Live pen position dot while plotting
+    if (isPlotting) {
+      ctx.fillStyle = livePenPage.down ? '#e5484d' : '#4f8cff';
+      ctx.beginPath();
+      ctx.arc(livePenPage.x * scale, livePenPage.y * scale, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Update page stats
+    $('pageIndicator').textContent = `Page ${currentPageIdx + 1} / ${pages.length}`;
+    $('btnPrevPage').disabled = currentPageIdx <= 0;
+    $('btnNextPage').disabled = currentPageIdx >= pages.length - 1;
+    $('statStrokes').textContent = page.strokes.length;
+
+    const secs = Math.round(estimateTimeSec(page));
+    const mins = Math.floor(secs / 60);
+    const rem = secs % 60;
+    $('statTime').textContent = `${mins}m ${String(rem).padStart(2, '0')}s`;
+  }
+
+  function rebuild() {
+    updateSliderLabels();
+    saveSettings();
+    pages = generatePages();
+    if (currentPageIdx >= pages.length) currentPageIdx = pages.length - 1;
+    renderPreview();
+  }
+
+  // =========================================================================
+  // 5. WEB SERIAL COMMUNICATION ENGINE (Line-by-Line OK Handshake)
+  // =========================================================================
+  function logSerial(msg) {
+    const el = $('serialLog');
+    const time = new Date().toLocaleTimeString([], { hour12: false, minute: '2-digit', second: '2-digit' });
+    el.textContent += `\n[${time}] ${msg}`;
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function setConnectedUI(connected) {
+    const badge = $('connBadge');
+    badge.textContent = connected ? 'Connected (115200)' : 'Disconnected';
+    badge.className = 'badge' + (connected ? ' connected' : '');
+    $('btnConnect').textContent = connected ? 'Disconnect' : 'Connect Plotter';
+
+    const ids = [
+      'btnPlot','btnDirTest','btnBoxTest','btnQuickWrite','btnZero','btnGoHome','btnMotorsOff',
+      'jogUp','jogDown','jogLeft','jogRight','jogCenter','btnTestUp','btnTestDown','btnApplyCfg'
+    ];
+    for (const id of ids) $(id).disabled = !connected || isPlotting;
+    $('btnPause').disabled = !isPlotting;
+  }
+
+  async function readLoop() {
+    const decoder = new TextDecoderStream();
+    const pipeDone = port.readable.pipeTo(decoder.writable).catch(() => {});
+    reader = decoder.readable.getReader();
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        readBuf += value;
+        const lines = readBuf.split('\n');
+        readBuf = lines.pop() || '';
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (!line) continue;
+          if (line === 'OK' || line === 'READY' || line === 'STOPPED' || line === 'ERR') {
+            if (line === 'STOPPED') logSerial('<<< STOPPED by Plotter');
+            if (line === 'ERR') logSerial('<<< ERR from Plotter');
+            if (waitingResolve) {
+              const fn = waitingResolve;
+              waitingResolve = null;
+              fn(line);
+            }
+          } else {
+            logSerial('<<< ' + line);
+          }
+        }
+      }
+    } catch (e) {
+      // Closed
+    } finally {
+      try { reader.releaseLock(); } catch (_) {}
+      await pipeDone;
+    }
+  }
+
+  async function sendCmd(cmd, timeoutMs = 15000) {
+    if (!port || !writer) throw new Error('Not connected');
+    if (abortFlag && cmd !== '!') throw new Error('Aborted');
+
+    const encoder = new TextEncoder();
+    const ackPromise = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        if (waitingResolve) { waitingResolve = null; reject(new Error('Timeout waiting for OK on: ' + cmd)); }
+      }, timeoutMs);
+      waitingResolve = (resp) => {
+        clearTimeout(timer);
+        resolve(resp);
+      };
+    });
+
+    await writer.write(encoder.encode(cmd + '\n'));
+    const resp = await ackPromise;
+    if (resp === 'STOPPED') throw new Error('Plotter stopped');
+    return resp;
+  }
+
+  async function sendEmergencyStop() {
+    abortFlag = true;
+    isPaused = false;
+    isPlotting = false;
+    if (waitingResolve) {
+      const fn = waitingResolve;
+      waitingResolve = null;
+      fn('STOPPED');
+    }
+    if (port && writer) {
+      try {
+        await writer.write(new TextEncoder().encode('!\n'));
+        logSerial('>>> ! (EMERGENCY STOP)');
+      } catch (e) {
+        logSerial('Stop error: ' + e.message);
+      }
+    }
+    $('progressText').textContent = 'STOPPED — Motors OFF';
+    setConnectedUI(!!port);
+    renderPreview();
+  }
+
+  async function pushHardwareConfig() {
+    const up = Math.round(parseFloat($('penUp').value) || 10);
+    const dn = Math.round(parseFloat($('penDown').value) || 180);
+    const ms = Math.round(parseFloat($('servoMs').value) || 260);
+    const det = $('detachUp').checked ? 1 : 0;
+    const dd = Math.round(parseFloat($('drawUs').value) || 380);
+    const td = Math.round(parseFloat($('travelUs').value) || 260);
+    const sx = (parseFloat($('spmX').value) || 80).toFixed(2);
+    const sy = (parseFloat($('spmY').value) || 80).toFixed(2);
+
+    await sendCmd(`P ${up} ${dn} ${ms} ${det}`);
+    await sendCmd(`V ${dd} ${td}`);
+    await sendCmd(`K ${sx} ${sy}`);
+    logSerial(`Config synced: UP=${up}° DOWN=${dn}° ${ms}ms | Speed=${dd}/${td}µs | ${sx}/${sy} spm`);
+  }
+
+  async function connectOrDisconnect() {
+    if (port) {
+      try {
+        await sendEmergencyStop();
+        if (reader) { await reader.cancel().catch(() => {}); }
+        if (writer) { writer.releaseLock(); writer = null; }
+        await port.close();
+      } catch (_) {}
+      port = null;
+      setConnectedUI(false);
+      logSerial('Disconnected.');
+      return;
+    }
+
+    if (!('serial' in navigator)) {
+      alert('Web Serial API is not supported in this browser. Please open this file in Chrome or Edge on desktop.');
+      return;
+    }
+
+    try {
+      port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 115200 });
+      writer = port.writable.getWriter();
+      readLoop();
+
+      logSerial('Port opened. Waiting for Arduino Uno reset...');
+      // Uno auto-resets on serial open (~1.8s)
+      await new Promise(r => setTimeout(r, 1900));
+      abortFlag = false;
+      const ping = await sendCmd('?', 4000);
+      logSerial('Arduino responded: ' + ping);
+      await pushHardwareConfig();
+      setConnectedUI(true);
+    } catch (e) {
+      logSerial('Connect failed: ' + e.message);
+      if (writer) { try { writer.releaseLock(); } catch (_) {} writer = null; }
+      if (port) { try { await port.close(); } catch (_) {} port = null; }
+      setConnectedUI(false);
+    }
+  }
+
+  // =========================================================================
+  // 6. PLOTTING & ALIGNMENT ROUTINES
+  // =========================================================================
+  let jogPosPage = { x: 0, y: 0 };
+
+  function resetJogPosToOrigin() {
+    const useMargin = $('originMode').value === 'margin';
+    jogPosPage = {
+      x: useMargin ? (parseFloat($('mLeft').value) || 22) : 0,
+      y: useMargin ? (parseFloat($('mTop').value) || 22) : 0
+    };
+  }
+
+  async function jogDelta(dCol, dRow) {
+    if (!port || isPlotting) return;
+    abortFlag = false;
+    try {
+      jogPosPage.x += dCol;
+      jogPosPage.y += dRow;
+      const pt = pageToPlotter(jogPosPage.x, jogPosPage.y);
+      await sendCmd('U');
+      await sendCmd(`M ${pt.x.toFixed(2)} ${pt.y.toFixed(2)} 0`);
+      logSerial(`Jog -> X=${pt.x.toFixed(1)} Y=${pt.y.toFixed(1)} mm`);
+    } catch (e) {
+      logSerial('Jog error: ' + e.message);
+    }
+  }
+
+  async function runStrokes(strokes, label) {
+    if (!port || isPlotting) return;
+    isPlotting = true;
+    isPaused = false;
+    abortFlag = false;
+    completedSegCount = 0;
+    setConnectedUI(true);
+    $('connBadge').textContent = 'Plotting...';
+    $('connBadge').className = 'badge plotting';
+    $('btnPause').disabled = false;
+    $('btnPause').textContent = 'Pause';
+
+    const totalSegs = strokes.reduce((acc, st) => acc + Math.max(0, st.length - 1), 0);
+    const startTs = Date.now();
+
+    try {
+      await pushHardwareConfig();
+      await sendCmd('U');
+      await sendCmd('E 1');
+
+      for (let si = 0; si < strokes.length; si++) {
+        const st = strokes[si];
+        if (st.length < 2) continue;
+
+        while (isPaused && !abortFlag) {
+          await new Promise(r => setTimeout(r, 80));
+        }
+        if (abortFlag) break;
+
+        // Pen-up travel to start of stroke
+        const p0 = pageToPlotter(st[0][0], st[0][1]);
+        livePenPage = { x: st[0][0], y: st[0][1], down: false };
+        await sendCmd(`M ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} 0`);
+
+        if (abortFlag) break;
+        await sendCmd('D');
+        livePenPage.down = true;
+
+        // Draw stroke segments smoothly (mode 2 = continuous curve, mode 1 = straight line)
+        const moveMode = st.length > 3 ? 2 : 1;
+        for (let i = 1; i < st.length; i++) {
+          while (isPaused && !abortFlag) {
+            await new Promise(r => setTimeout(r, 80));
+          }
+          if (abortFlag) break;
+
+          const p = pageToPlotter(st[i][0], st[i][1]);
+          await sendCmd(`M ${p.x.toFixed(2)} ${p.y.toFixed(2)} ${moveMode}`);
+          livePenPage = { x: st[i][0], y: st[i][1], down: true };
+          completedSegCount++;
+
+          if (completedSegCount % 4 === 0 || i === st.length - 1) {
+            const pct = totalSegs > 0 ? Math.round((completedSegCount / totalSegs) * 100) : 100;
+            $('progressFill').style.width = pct + '%';
+            $('progressPct').textContent = pct + '%';
+            const elSec = Math.round((Date.now() - startTs) / 1000);
+            $('progressText').textContent = `${label}: stroke ${si + 1}/${strokes.length} (${elSec}s)`;
+            renderPreview();
+          }
+        }
+
+        if (abortFlag) break;
+        await sendCmd('U');
+        livePenPage.down = false;
+      }
+
+      if (!abortFlag) {
+        // Return cleanly to (0,0) and turn motors off so 12V 2A stays cool
+        await sendCmd('M 0.00 0.00 0');
+        await sendCmd('E 0');
+        resetJogPosToOrigin();
+        $('progressFill').style.width = '100%';
+        $('progressPct').textContent = '100%';
+        $('progressText').textContent = `${label} complete! Motors OFF.`;
+        logSerial(`${label} finished cleanly. Motors OFF.`);
+      }
+    } catch (e) {
+      if (!abortFlag) {
+        logSerial('Plot error: ' + e.message);
+        $('progressText').textContent = 'Error: ' + e.message;
+      }
+    } finally {
+      isPlotting = false;
+      isPaused = false;
+      setConnectedUI(!!port);
+      renderPreview();
+    }
+  }
+
+  // =========================================================================
+  // 7. DRAW-YOUR-OWN-HANDWRITING MODAL STUDIO
+  // =========================================================================
+  const EDITABLE_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?'.split('');
+  let activeEditChar = 'a';
+  let padStrokes = [];
+  let isDrawingPad = false;
+
+  const PAD_W = 440, PAD_H = 300;
+  // Guide lines inside drawPad: y=1.0 -> 45, y=0.55 -> 126, y=0.0 -> 225, y=-0.35 -> 288
+  const PAD_BASE_Y = 225;
+  const PAD_CAP_PX = 180; // 1.0 unit in height = 180 px
+  const PAD_LEFT_X = 95;
+  const PAD_UNIT_W = 180; // 1.0 unit in width = 180 px
+
+  function renderGlyphPicker() {
+    const grid = $('glyphPicker');
+    grid.innerHTML = '';
+    for (const ch of EDITABLE_CHARS) {
+      const btn = document.createElement('button');
+      btn.className = 'glyph-btn' + (ch === activeEditChar ? ' active' : '') + (customFont[ch] ? ' custom' : '');
+      btn.textContent = ch;
+      btn.onclick = () => selectEditChar(ch);
+      grid.appendChild(btn);
+    }
+  }
+
+  function renderDrawPad() {
+    const c = $('drawPad');
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, PAD_W, PAD_H);
+    ctx.fillStyle = '#fbfaf5';
+    ctx.fillRect(0, 0, PAD_W, PAD_H);
+
+    // Guides
+    const drawGuide = (y, color, label, dashed = true) => {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.2;
+      if (dashed) ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PAD_W, y); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = color;
+      ctx.font = '11px sans-serif';
+      ctx.fillText(label, 8, y - 4);
+    };
+    drawGuide(PAD_BASE_Y - PAD_CAP_PX, '#9aa5bc', 'Cap / Ascender (1.0)');
+    drawGuide(PAD_BASE_Y - 0.55 * PAD_CAP_PX, '#4f8cff', 'Lowercase x-height (0.55)');
+    drawGuide(PAD_BASE_Y, '#e5484d', 'Baseline (0.0)', false);
+    drawGuide(PAD_BASE_Y + 0.35 * PAD_CAP_PX, '#9aa5bc', 'Descender (-0.35)');
+
+    // Faint ghost of built-in default letter for reference
+    const def = BASE_FONT[activeEditChar];
+    if (def) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(130, 145, 175, 0.25)';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      for (const st of def.s) {
+        const pts = expandStroke(st, 8);
+        if (pts.length < 2) continue;
+        ctx.beginPath();
+        ctx.moveTo(PAD_LEFT_X + pts[0][0] * PAD_UNIT_W, PAD_BASE_Y - pts[0][1] * PAD_CAP_PX);
+        for (let i = 1; i < pts.length; i++) {
+          ctx.lineTo(PAD_LEFT_X + pts[i][0] * PAD_UNIT_W, PAD_BASE_Y - pts[i][1] * PAD_CAP_PX);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // User drawn strokes
+    ctx.strokeStyle = '#1a3a8a';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const st of padStrokes) {
+      if (st.length < 2) continue;
+      ctx.beginPath();
+      ctx.moveTo(st[0][0], st[0][1]);
+      for (let i = 1; i < st.length; i++) ctx.lineTo(st[i][0], st[i][1]);
+      ctx.stroke();
+    }
+  }
+
+  function selectEditChar(ch) {
+    activeEditChar = ch;
+    $('curGlyphLabel').textContent = ch;
+    padStrokes = [];
+    if (customFont[ch]) {
+      for (const st of customFont[ch].s) {
+        padStrokes.push(st.map(p => [PAD_LEFT_X + p[0] * PAD_UNIT_W, PAD_BASE_Y - p[1] * PAD_CAP_PX]));
+      }
+    }
+    renderGlyphPicker();
+    renderDrawPad();
+  }
+
+  function simplifyStroke(pts, minDistPx = 7) {
+    if (pts.length <= 2) return pts;
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length - 1; i++) {
+      const prev = out[out.length - 1];
+      if (Math.hypot(pts[i][0] - prev[0], pts[i][1] - prev[1]) >= minDistPx) {
+        out.push(pts[i]);
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+
+  function getPadCoords(e) {
+    const rect = $('drawPad').getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return [
+      ((clientX - rect.left) / rect.width) * PAD_W,
+      ((clientY - rect.top) / rect.height) * PAD_H
+    ];
+  }
+
+  const drawPad = $('drawPad');
+  drawPad.addEventListener('pointerdown', e => {
+    drawPad.setPointerCapture(e.pointerId);
+    isDrawingPad = true;
+    padStrokes.push([getPadCoords(e)]);
+    renderDrawPad();
+  });
+  drawPad.addEventListener('pointermove', e => {
+    if (!isDrawingPad) return;
+    const pt = getPadCoords(e);
+    const cur = padStrokes[padStrokes.length - 1];
+    const last = cur[cur.length - 1];
+    if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) > 2.5) {
+      cur.push(pt);
+      renderDrawPad();
+    }
+  });
+  drawPad.addEventListener('pointerup', () => { isDrawingPad = false; });
+
+  $('btnSaveGlyph').onclick = () => {
+    const cleaned = padStrokes.filter(s => s.length >= 2).map(s => simplifyStroke(s, 9));
+    if (cleaned.length === 0) {
+      alert('Draw the letter first, or click "Use Default" to clear your custom version.');
+      return;
+    }
+    let minX = Infinity, maxX = -Infinity;
+    for (const st of cleaned) {
+      for (const p of st) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); }
+    }
+    const widthNorm = Math.max(0.28, (maxX - minX) / PAD_UNIT_W + 0.14);
+    const normStrokes = cleaned.map(st => st.map(p => [
+      +(((p[0] - minX) / PAD_UNIT_W) + 0.07).toFixed(3),
+      +((PAD_BASE_Y - p[1]) / PAD_CAP_PX).toFixed(3)
+    ]));
+    customFont[activeEditChar] = { w: +widthNorm.toFixed(3), s: normStrokes };
+    localStorage.setItem('a4_custom_font_v1', JSON.stringify(customFont));
+    rebuild();
+
+    // Advance automatically to next character
+    const idx = EDITABLE_CHARS.indexOf(activeEditChar);
+    selectEditChar(EDITABLE_CHARS[(idx + 1) % EDITABLE_CHARS.length]);
+  };
+
+  $('btnPadUndo').onclick = () => { padStrokes.pop(); renderDrawPad(); };
+  $('btnPadClear').onclick = () => { padStrokes = []; renderDrawPad(); };
+  $('btnPadResetGlyph').onclick = () => {
+    delete customFont[activeEditChar];
+    localStorage.setItem('a4_custom_font_v1', JSON.stringify(customFont));
+    selectEditChar(activeEditChar);
+    rebuild();
+  };
+  $('btnResetAllCustom').onclick = () => {
+    if (!confirm('Remove all your custom drawn letters and restore built-in handwriting?')) return;
+    customFont = {};
+    localStorage.removeItem('a4_custom_font_v1');
+    selectEditChar(activeEditChar);
+    rebuild();
+  };
+  $('btnExportFont').onclick = () => {
+    const blob = new Blob([JSON.stringify(customFont, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'my_handwriting_font.json';
+    a.click();
+  };
+  $('btnImportFont').onclick = () => $('importFile').click();
+  $('importFile').onchange = async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      customFont = { ...customFont, ...data };
+      localStorage.setItem('a4_custom_font_v1', JSON.stringify(customFont));
+      selectEditChar(activeEditChar);
+      rebuild();
+      alert('Custom handwriting imported!');
+    } catch (err) {
+      alert('Invalid JSON font file.');
+    }
+  };
+
+  // =========================================================================
+  // 8. UI EVENT WIRING
+  // =========================================================================
+  $('btnConnect').onclick = connectOrDisconnect;
+  $('btnStop').onclick = sendEmergencyStop;
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') sendEmergencyStop(); });
+
+  $('btnPlot').onclick = () => {
+    const page = pages[currentPageIdx];
+    if (!page || page.strokes.length === 0) return;
+    runStrokes(page.strokes, `Page ${currentPageIdx + 1}`);
+  };
+  $('btnPause').onclick = () => {
+    isPaused = !isPaused;
+    $('btnPause').textContent = isPaused ? 'Resume' : 'Pause';
+    $('progressText').textContent = isPaused ? 'Paused...' : 'Resuming...';
+  };
+
+  $('btnPrevPage').onclick = () => { if (currentPageIdx > 0) { currentPageIdx--; renderPreview(); } };
+  $('btnNextPage').onclick = () => { if (currentPageIdx < pages.length - 1) { currentPageIdx++; renderPreview(); } };
+
+  $('btnShuffle').onclick = () => { randomSeed = Math.floor(Math.random() * 1e6); rebuild(); };
+  $('btnClearText').onclick = () => { $('txtInput').value = ''; rebuild(); };
+  $('btnSample').onclick = () => {
+    $('txtInput').value =
+      "Experiment 1: Kinematics & Control of a 2-Axis Pen Plotter\n\n" +
+      "Aim: To design and calibrate a belt-driven Cartesian XY pen plotter using Arduino Uno, CNC Shield V3, and micro-stepping drivers.\n\n" +
+      "Observations:\n" +
+      "1. At 1/16 microstepping with 20-tooth GT2 pulleys, resolution equals 80 steps/mm.\n" +
+      "2. Detaching the servo signal during pen-down strokes eliminates Timer1 vibration.\n" +
+      "3. Proportional single-stroke splines with controlled slant produce natural handwriting.";
+    currentPageIdx = 0;
+    rebuild();
+  };
+
+  // Alignment & Hardware Buttons
+  $('btnZero').onclick = async () => {
+    try { abortFlag = false; await sendCmd('Z'); resetJogPosToOrigin(); logSerial('Origin (0,0) set.'); }
+    catch (e) { logSerial(e.message); }
+  };
+  $('btnGoHome').onclick = async () => {
+    try { abortFlag = false; await sendCmd('U'); await sendCmd('M 0.00 0.00 0'); resetJogPosToOrigin(); logSerial('Returned to (0,0).'); }
+    catch (e) { logSerial(e.message); }
+  };
+  $('btnMotorsOff').onclick = async () => {
+    try { abortFlag = false; await sendCmd('U'); await sendCmd('E 0'); logSerial('Motors OFF.'); }
+    catch (e) { logSerial(e.message); }
+  };
+
+  $('btnTestUp').onclick = async () => {
+    try {
+      abortFlag = false;
+      await pushHardwareConfig();
+      await sendCmd('U');
+      logSerial('Tested Pen UP.');
+    } catch (e) { logSerial(e.message); }
+  };
+  $('btnTestDown').onclick = async () => {
+    try {
+      abortFlag = false;
+      await pushHardwareConfig();
+      await sendCmd('D');
+      logSerial('Tested Pen DOWN (detached).');
+    } catch (e) { logSerial(e.message); }
+  };
+  $('btnApplyCfg').onclick = async () => {
+    try { abortFlag = false; await pushHardwareConfig(); }
+    catch (e) { logSerial(e.message); }
+  };
+
+  $('btnDirTest').onclick = async () => {
+    if (!port || isPlotting) return;
+    abortFlag = false;
+    try {
+      logSerial('Running 4cm RIGHT -> 4cm DOWN check (Pen UP)...');
+      await pushHardwareConfig();
+      await sendCmd('U');
+      const mLeft = $('originMode').value === 'margin' ? (parseFloat($('mLeft').value) || 22) : 0;
+      const mTop  = $('originMode').value === 'margin' ? (parseFloat($('mTop').value) || 22) : 0;
+      const p1 = pageToPlotter(mLeft + 40, mTop);
+      const p2 = pageToPlotter(mLeft + 40, mTop + 40);
+      await sendCmd(`M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} 0`);
+      await sendCmd(`M ${p2.x.toFixed(2)} ${p2.y.toFixed(2)} 0`);
+      await sendCmd('M 0.00 0.00 0');
+      await sendCmd('E 0');
+      logSerial('Dir check done! Toggle Flip L/R or Flip U/D if either went the wrong way.');
+    } catch (e) { logSerial('Dir check error: ' + e.message); }
+  };
+
+  $('btnBoxTest').onclick = async () => {
+    if (!port || isPlotting) return;
+    abortFlag = false;
+    try {
+      const mTop = Math.max(5, parseFloat($('mTop').value) || 22);
+      const mLeft = Math.max(5, parseFloat($('mLeft').value) || 22);
+      const mRight = Math.max(5, parseFloat($('mRight').value) || 15);
+      const mBottom = Math.max(5, parseFloat($('mBottom').value) || 20);
+      logSerial('Tracing A4 writable margins box (Pen UP)...');
+      await pushHardwareConfig();
+      await sendCmd('U');
+      const corners = [
+        [mLeft, mTop], [A4_W - mRight, mTop],
+        [A4_W - mRight, A4_H - mBottom], [mLeft, A4_H - mBottom], [mLeft, mTop]
+      ];
+      for (const [cx, cy] of corners) {
+        const pt = pageToPlotter(cx, cy);
+        await sendCmd(`M ${pt.x.toFixed(2)} ${pt.y.toFixed(2)} 0`);
+      }
+      await sendCmd('M 0.00 0.00 0');
+      await sendCmd('E 0');
+      logSerial('A4 margins trace complete!');
+    } catch (e) { logSerial('Box trace error: ' + e.message); }
+  };
+
+  $('btnQuickWrite').onclick = () => {
+    const samplePages = generatePages('The quick brown fox jumps 123.');
+    if (samplePages[0] && samplePages[0].strokes.length) {
+      runStrokes(samplePages[0].strokes, '1-Line Test');
+    }
+  };
+
+  $('jogUp').onclick     = () => jogDelta(0, -parseFloat($('jogStep').value));
+  $('jogDown').onclick   = () => jogDelta(0,  parseFloat($('jogStep').value));
+  $('jogLeft').onclick   = () => jogDelta(-parseFloat($('jogStep').value), 0);
+  $('jogRight').onclick  = () => jogDelta( parseFloat($('jogStep').value), 0);
+  $('jogCenter').onclick = () => $('btnGoHome').click();
+
+  $('btnClearLog').onclick = () => { $('serialLog').textContent = ''; };
+  $('btnCustomFont').onclick = () => { $('fontModal').classList.add('open'); selectEditChar(activeEditChar); };
+  $('btnCloseModal').onclick = () => $('fontModal').classList.remove('open');
+
+  // Re-render preview on any setting or text change
+  $('txtInput').addEventListener('input', rebuild);
+  for (const id of SETTING_IDS) {
+    const el = $(id);
+    if (!el) continue;
+    el.addEventListener(el.type === 'range' || el.type === 'number' ? 'input' : 'change', rebuild);
+  }
+
+  // Boot
+  if (!('serial' in navigator)) {
+    $('webSerialWarn').style.display = 'block';
+  }
+  loadSettings();
+  resetJogPosToOrigin();
+  rebuild();
+})();
+</script>
+</body>
+</html>
